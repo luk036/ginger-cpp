@@ -14,6 +14,22 @@ cmake -B build
 cmake --build build
 ```
 
+### Build with xmake
+
+`xmake.lua` mirrors the CMake targets and options.
+
+```bash
+xmake f -m release -y                  # configure
+xmake -y                              # build tests + standalone
+xmake test -v                         # run the doctest suite
+
+xmake f -m release -y --benchmarks=y  # also build every bench/*.cpp
+xmake install -y -o staging           # install headers, library, CMake files
+```
+
+`--native=y` opts into `-march=native` / `/arch:AVX2` (and `-ffast-math` /
+`/fp:fast`) for release builds.
+
 ### Build and Run All Tests
 ```bash
 cmake -B build

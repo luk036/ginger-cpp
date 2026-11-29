@@ -44,6 +44,27 @@ Feel free to replace the License with one suited for your project.
 To cleanly separate the library and subproject code, the outer `CMakeList.txt` only defines the library itself while the tests and other subprojects are self-contained in their own directories.
 During development it is usually convenient to [build all subprojects at once](#build-everything-at-once).
 
+### Build with xmake
+
+An equivalent `xmake.lua` is provided for the [xmake](https://xmake.io) build system.
+Its options mirror the CMake switches.
+
+```bash
+xmake f -m release -y                  # configure
+xmake -y                              # build tests + standalone
+xmake test -v                         # run the doctest suite
+
+# optional targets
+xmake f -m release -y --benchmarks=y  # build every bench/*.cpp
+
+# install headers + library (CMake package files included)
+xmake install -y -o staging
+```
+
+`--native=y` enables `-march=native` / `/arch:AVX2` (plus `-ffast-math` /
+`/fp:fast`) for release builds; it is off by default so that artifacts stay
+portable.
+
 ### Build and run the standalone target
 
 Use the following command from the project's root directory to build and run the executable target.
