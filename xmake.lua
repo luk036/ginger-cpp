@@ -52,6 +52,13 @@ if is_plat("linux", "macosx") then
     add_syslinks("pthread")
 end
 
+-- The *_atomic root-finders use 16-byte std::atomic, so GCC/Clang emit
+-- __atomic_load_16/__atomic_store_16 calls. Those live in libatomic on Linux
+-- (macOS provides them via compiler-rt, MSVC has its own runtime).
+if is_plat("linux") then
+    add_syslinks("atomic")
+end
+
 if is_plat("linux") then
     set_warnings("all", "error")
     -- Termux/Android ships its libc++ headers under $PREFIX
