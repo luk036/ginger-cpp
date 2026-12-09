@@ -92,6 +92,11 @@ target("Ginger")
     add_includedirs("$(projectdir)/../lds-cpp/include", {public = true})
     add_files("source/*.cpp")
     add_packages("fmt", "spdlog")
+    -- The *_atomic TUs use 16-byte std::atomic, so GCC emits calls into
+    -- libatomic. Propagate the link to every consumer (CMake does the same).
+    if is_plat("linux") then
+        add_syslinks("atomic", {public = true})
+    end
     -- Match CMake's spdlog configuration so the spdlog/fmt symbol
     -- registries do not diverge between the library and its consumers.
     add_defines("SPDLOG_FMT_EXTERNAL", {public = true})
