@@ -40,7 +40,7 @@ namespace ginger {
         // One-time initialization of file logger
         static const auto logger = make_file_logger();
 
-        spdlog::info("Ginger message: {}", message);
+        spdlog::info("Ginger message: " + message);
     }
 
 }  // namespace ginger
