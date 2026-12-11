@@ -151,6 +151,13 @@ extern auto function_name(const std::vector<double> &coeffs) -> std::vector<Vec2
 - No exceptions in this codebase (numerical algorithms)
 - Return status via `std::pair<T, bool>` or output parameters
 - Document convergence via boolean return value
+- **Stall guard**: `Options::stall_guard` plus `ginger::stall_detector` stop the
+  iteration loops once the residual has failed to decrease beyond floating-point
+  resolution for two consecutive iterations (mirrors `ellalgo`); a stalled stop
+  returns `converged == false` with `niter < max_iters`, keeping it distinct from
+  an iteration-cap stop. Applied by the sequential and Jacobi-MT policies and by
+  the atomic policy when single-threaded, not on its multi-threaded path
+  (concurrent neighbour updates make a per-chunk plateau meaningless)
 
 ### Testing Patterns
 - Use **doctest** for unit tests

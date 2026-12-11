@@ -228,6 +228,7 @@ namespace ginger::detail {
         static auto run(State& state, const Options& options, Step& step)
             -> std::pair<unsigned int, bool> {
             const auto num_roots = state.size();
+            auto guard = ginger::stall_detector{};
             for (auto niter = 0U; niter != options.max_iters; ++niter) {
                 auto tolerance = 0.0;
                 for (auto idx = std::size_t{0}; idx < num_roots; ++idx) {
@@ -240,6 +241,7 @@ namespace ginger::detail {
                             index_range_excluding{num_roots, idx}));
                 }
                 if (tolerance < options.tolerance) return {niter, true};
+                if (options.stall_guard && guard.stalled(tolerance)) return {niter, false};
             }
             return {options.max_iters, false};
         }
@@ -261,6 +263,7 @@ namespace ginger::detail {
             const auto pool_size = pool.size();
             const auto num_threads = std::max(std::size_t{1}, std::min(pool_size, num_roots));
             const auto chunk_size = (num_roots + num_threads - 1) / num_threads;
+            auto guard = ginger::stall_detector{};
             for (auto niter = 0U; niter != options.max_iters; ++niter) {
                 auto tolerance = 0.0;
                 std::vector<std::future<double>> results;
@@ -288,6 +291,7 @@ namespace ginger::detail {
                     tolerance = std::max(tolerance, result.get());
                 }
                 if (tolerance < options.tolerance) return {niter, true};
+                if (options.stall_guard && guard.stalled(tolerance)) return {niter, false};
             }
             return {options.max_iters, false};
         }
@@ -325,6 +329,7 @@ namespace ginger::detail {
                 auto end = std::min(start + chunk_size, num_roots);
                 if (start >= end) break;
                 results.emplace_back(pool.enqueue([&, start, end]() {
+                    auto guard = ginger::stall_detector{};
                     for (auto niter = 0U; niter != options.max_iters; ++niter) {
                         auto max_tol = 0.0;
                         for (auto idx = start; idx < end; ++idx) {
@@ -338,6 +343,13 @@ namespace ginger::detail {
                         }
                         if (max_tol < options.tolerance) {
                             return std::pair<unsigned int, bool>{niter, true};
+                        }
+                        // Only sound while this thread is the sole writer: with other
+                        // threads mutating the neighbours concurrently, a transitory
+                        // plateau in this chunk says nothing about representable
+                        // progress.
+                        if (options.stall_guard && !use_mt && guard.stalled(max_tol)) {
+                            return std::pair<unsigned int, bool>{niter, false};
                         }
                     }
                     return std::pair<unsigned int, bool>{options.max_iters, false};
